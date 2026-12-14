@@ -4,7 +4,7 @@ Tags: site editor, full site editing, block editor, editor, gutenberg
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.10.0
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,14 @@ No. Easel doesn't contact any external services.
 1. The Easel editor, with the Create your site checklist beside a live preview of the site.
 
 == Changelog ==
+
+= 1.0.0 =
+* First release on the WordPress.org plugin directory.
+* Custom CSS can no longer be edited in Easel.
+* Setting up a site's defaults now needs the right permissions.
+* Fixed a PHP warning when reading whether a post is built from sections.
+* Removed an unused font, so the plugin is smaller.
+* Credits contributors and bundled resources in the readme.
 
 = 0.10.0 =
 * Only pages made in Easel get its Blank layout. Pages made in the block editor or anywhere else keep the theme's default.
