@@ -1,0 +1,21 @@
+# Changes to these paths need an approving review from a code owner before
+# they can merge to trunk. They control CI, releases and dependencies, so a
+# change to them can run code with the repository's secrets or ship to
+# WordPress.org. Keep at least two owners on every line, as nobody can
+# approve their own pull request.
+
+# Workflows, and this file itself.
+/.github/                   @getdave @scruffian
+
+# Build and release scripts.
+/scripts/                   @getdave @scruffian
+
+# Dependencies.
+/package.json               @getdave @scruffian
+/package-lock.json          @getdave @scruffian
+/composer.json              @getdave @scruffian
+/composer.lock              @getdave @scruffian
+
+# Version and release metadata read by the WordPress.org deploy.
+/easel.php                  @getdave @scruffian
+/readme.txt                 @getdave @scruffian
