@@ -59,10 +59,13 @@ function easel_editor_register_rest_routes() {
 			'permission_callback' => static function () {
 				// It changes the reading settings, which core guards with
 				// `manage_options`, as well as the site's menus, and may
-				// publish a Home page.
+				// create and publish a Home page.
+				$page = get_post_type_object( 'page' );
+
 				return current_user_can( 'edit_theme_options' )
 					&& current_user_can( 'manage_options' )
-					&& current_user_can( get_post_type_object( 'page' )->cap->publish_posts );
+					&& current_user_can( $page->cap->create_posts )
+					&& current_user_can( $page->cap->publish_posts );
 			},
 		)
 	);
