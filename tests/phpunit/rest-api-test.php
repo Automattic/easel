@@ -78,6 +78,17 @@ class Easel_Editor_REST_API_Test extends WP_UnitTestCase {
 		$this->assertSame( 403, $this->dispatch( 'POST', '/setup-defaults' )->get_status() );
 	}
 
+	public function test_setup_defaults_needs_to_create_pages() {
+		$user = self::factory()->user->create_and_get( array( 'role' => 'administrator' ) );
+		// Pages' `create_posts` is `edit_pages` unless a plugin maps it
+		// otherwise.
+		$user->add_cap( get_post_type_object( 'page' )->cap->create_posts, false );
+		wp_set_current_user( $user->ID );
+
+		$this->assertTrue( current_user_can( 'publish_pages' ) );
+		$this->assertSame( 403, $this->dispatch( 'POST', '/setup-defaults' )->get_status() );
+	}
+
 	public function test_auto_draft_is_created_for_the_current_user() {
 		wp_set_current_user( self::$editor_id );
 
