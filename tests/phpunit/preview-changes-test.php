@@ -210,7 +210,8 @@ class Easel_Editor_Preview_Changes_Test extends WP_UnitTestCase {
 	public function test_styles_are_cleaned_when_sent_for_those_who_may_not_edit_css() {
 		$user_id = self::factory()->user->create( array( 'role' => 'editor' ) );
 		get_userdata( $user_id )->add_cap( 'edit_theme_options' );
-		get_userdata( $user_id )->remove_cap( 'unfiltered_html' );
+		// Denied for this user, as the editor role grants it.
+		get_userdata( $user_id )->add_cap( 'unfiltered_html', false );
 		wp_set_current_user( $user_id );
 
 		$changes = easel_editor_clean_preview_changes(
