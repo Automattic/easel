@@ -182,8 +182,10 @@ function easel_editor_preview_changes_markup( $value ) {
  * The changes in a request, cleaned as saving them would clean them.
  *
  * @param array $params The request's params, checked against its schema.
- * @return array `posts`, `templates`, `styles` and `site`, each empty or
- *               null when nothing of that kind changed.
+ * @return array|WP_Error `posts`, `templates`, `styles` and `site`, each
+ *                        empty or null when nothing of that kind changed,
+ *                        or an error when the styles hold CSS saving them
+ *                        would refuse.
  */
 function easel_editor_clean_preview_changes( $params ) {
 	$changes = array(
@@ -229,10 +231,11 @@ function easel_editor_clean_preview_changes( $params ) {
 	}
 
 	if ( is_array( $params['styles'] ?? null ) ) {
-		$changes['styles'] = array(
-			'styles'   => (array) ( $params['styles']['styles'] ?? array() ),
-			'settings' => (array) ( $params['styles']['settings'] ?? array() ),
-		);
+		$changes['styles'] = easel_editor_preview_changes_styles( $params['styles'] );
+
+		if ( is_wp_error( $changes['styles'] ) ) {
+			return $changes['styles'];
+		}
 	}
 
 	// The site's settings are only shown to those who could save them.
@@ -260,6 +263,112 @@ function easel_editor_clean_preview_changes( $params ) {
 	}
 
 	return $changes;
+}
+
+/**
+ * The site's look from the request, cleaned as saving global styles would
+ * clean it: custom CSS only from those who may edit CSS, refused when it
+ * could close its `<style>` element, and the rest filtered for those who
+ * may not post unfiltered HTML.
+ *
+ * @param array $styles `styles` and `settings`, as the editor has them.
+ * @return array|WP_Error `styles` and `settings`, or an error.
+ */
+function easel_editor_preview_changes_styles( $styles ) {
+	$styles = easel_editor_preview_changes_custom_css(
+		array(
+			'styles'   => (array) ( $styles['styles'] ?? array() ),
+			'settings' => (array) ( $styles['settings'] ?? array() ),
+		),
+		current_user_can( 'edit_css' )
+	);
+
+	if ( is_wp_error( $styles ) || current_user_can( 'unfiltered_html' ) ) {
+		return $styles;
+	}
+
+	$styles = json_decode(
+		wp_unslash(
+			wp_filter_global_styles_post(
+				wp_slash(
+					wp_json_encode(
+						array(
+							'version'                     => WP_Theme_JSON::LATEST_SCHEMA,
+							'isGlobalStylesUserThemeJSON' => true,
+							'styles'                      => $styles['styles'],
+							'settings'                    => $styles['settings'],
+						)
+					)
+				)
+			)
+		),
+		true
+	);
+
+	return array(
+		'styles'   => (array) ( $styles['styles'] ?? array() ),
+		'settings' => (array) ( $styles['settings'] ?? array() ),
+	);
+}
+
+/**
+ * Custom CSS anywhere in styles (the site's, a block's, a variation's), left
+ * out for those who may not edit CSS. For those who may, CSS that could
+ * close the `<style>` element it is printed in is refused, as the global
+ * styles REST controller refuses it on save, only more strictly.
+ *
+ * @param array $node         Styles, or a part of them.
+ * @param bool  $can_edit_css Whether the user may edit CSS.
+ * @return array|WP_Error The styles, or an error.
+ */
+function easel_editor_preview_changes_custom_css( $node, $can_edit_css ) {
+	foreach ( $node as $key => $value ) {
+		if ( 'css' === $key ) {
+			if ( ! $can_edit_css ) {
+				unset( $node[ $key ] );
+				continue;
+			}
+
+			if ( ! is_string( $value ) || easel_editor_css_could_close_style( $value ) ) {
+				return new WP_Error(
+					'easel_editor_preview_changes_invalid_css',
+					__( 'The custom CSS can’t be previewed because it contains markup.', 'easel' ),
+					array( 'status' => 400 )
+				);
+			}
+		} elseif ( is_array( $value ) ) {
+			$value = easel_editor_preview_changes_custom_css( $value, $can_edit_css );
+
+			if ( is_wp_error( $value ) ) {
+				return $value;
+			}
+
+			$node[ $key ] = $value;
+		}
+	}
+
+	return $node;
+}
+
+/**
+ * Whether CSS holds `</style`, or ends in the start of it, which the next
+ * style printed could finish.
+ *
+ * @param string $css CSS.
+ * @return bool Whether it could close its `<style>` element.
+ */
+function easel_editor_css_could_close_style( $css ) {
+	if ( false !== stripos( $css, '</style' ) ) {
+		return true;
+	}
+
+	for ( $length = 1; $length < 7; $length++ ) {
+		if ( 0 === strcasecmp( substr( $css, -$length ), substr( '</style', 0, $length ) ) ) {
+			return true;
+		}
+	}
+
+	return false;
 }
 
 /**
@@ -343,6 +452,11 @@ function easel_editor_rest_keep_preview_changes( $request ) {
 	$user_id = get_current_user_id();
 	$session = $request['session'];
 	$changes = easel_editor_clean_preview_changes( $request->get_params() );
+
+	if ( is_wp_error( $changes ) ) {
+		return $changes;
+	}
+
 	$records = easel_editor_get_kept_preview_changes( $user_id );
 	$is_kept = ! easel_editor_preview_changes_are_empty( $changes );
 	$before  = $records[ $session ]['changes'] ?? null;

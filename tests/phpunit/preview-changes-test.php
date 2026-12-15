@@ -177,6 +177,61 @@ class Easel_Editor_Preview_Changes_Test extends WP_UnitTestCase {
 		$this->assertSame( array(), $changes['site'] );
 	}
 
+	public function test_custom_css_that_could_close_its_style_element_is_refused() {
+		foreach ( array( 'p { color: red; } </style><script>alert(1)</script>', 'p { color: red; } </sty' ) as $css ) {
+			$response = $this->send(
+				array(
+					'styles' => array(
+						'styles' => array(
+							'blocks' => array( 'core/paragraph' => array( 'css' => $css ) ),
+						),
+					),
+				)
+			);
+
+			$this->assertSame( 400, $response->get_status() );
+		}
+
+		$this->assertSame( array(), easel_editor_get_kept_preview_changes( self::$admin_id ) );
+	}
+
+	public function test_custom_css_is_kept_for_those_who_may_edit_css() {
+		if ( ! current_user_can( 'edit_css' ) ) {
+			$this->markTestSkipped( 'The administrator may not edit CSS on this site.' );
+		}
+
+		$changes = easel_editor_clean_preview_changes(
+			array( 'styles' => array( 'styles' => array( 'css' => 'p { color: red; }' ) ) )
+		);
+
+		$this->assertSame( 'p { color: red; }', $changes['styles']['styles']['css'] );
+	}
+
+	public function test_styles_are_cleaned_when_sent_for_those_who_may_not_edit_css() {
+		$user_id = self::factory()->user->create( array( 'role' => 'editor' ) );
+		get_userdata( $user_id )->add_cap( 'edit_theme_options' );
+		get_userdata( $user_id )->remove_cap( 'unfiltered_html' );
+		wp_set_current_user( $user_id );
+
+		$changes = easel_editor_clean_preview_changes(
+			array(
+				'styles' => array(
+					'styles' => array(
+						'css'    => 'body { background: url(https://example.com/track); }',
+						'color'  => array( 'text' => '#123456' ),
+						'blocks' => array(
+							'core/paragraph' => array( 'css' => '& { color: red; }' ),
+						),
+					),
+				),
+			)
+		);
+
+		$this->assertArrayNotHasKey( 'css', $changes['styles']['styles'] );
+		$this->assertArrayNotHasKey( 'css', $changes['styles']['styles']['blocks']['core/paragraph'] ?? array() );
+		$this->assertSame( '#123456', $changes['styles']['styles']['color']['text'] );
+	}
+
 	public function test_posts_per_page_is_capped() {
 		$changes = easel_editor_clean_preview_changes( array( 'site' => array( 'posts_per_page' => 100000 ) ) );
 		$this->assertSame( EASEL_EDITOR_PREVIEW_MAX_POSTS_PER_PAGE, $changes['site']['posts_per_page'] );
