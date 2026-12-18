@@ -4,7 +4,7 @@ Tags: site editor, full site editing, block editor, editor, gutenberg
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,9 @@ No. Easel doesn't contact any external services.
 1. The Easel editor, with the Create your site checklist beside a live preview of the site.
 
 == Changelog ==
+
+= 1.0.2 =
+* Added a Live Preview to the plugin directory listing, which opens a demo site in WordPress Playground.
 
 = 1.0.1 =
 * Previewing unsaved styles now cleans them as saving would: custom CSS only from those who may edit CSS, and never markup that could break out of its style element.
