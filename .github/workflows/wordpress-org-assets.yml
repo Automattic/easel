@@ -2,8 +2,8 @@ name: WordPress.org listing
 
 # Keeps the WordPress.org plugin directory listing up to date between
 # releases: when trunk changes `readme.txt` or `.wordpress-org/`, it copies the
-# readme and the icon, banners and screenshots to the plugin's SVN, without
-# releasing any code. Code only reaches WordPress.org from a release tag,
+# readme and the icon, banners, screenshots and Live Preview blueprint to
+# the plugin's SVN, without releasing any code. Code only reaches WordPress.org from a release tag,
 # through the `wordpress-org` job in `plugin-zip.yml`.
 #
 # Off until the repository variable `WPORG_SLUG` names the plugin's slug on

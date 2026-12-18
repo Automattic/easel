@@ -141,10 +141,12 @@ Never commit to the plugin's SVN by hand. The workflows own it.
 - `scripts/playground-build.sh` generates the branch and release blueprints from the ones in `demos/`. It rewrites each blueprint's description and its `/playground-build/` URLs, so keep every description starting "The latest Easel from trunk" and every URL pointing at `/playground-build/`. It leaves a blueprint on the WordPress beta when it pins a release's WordPress, as the Ipsum one needs.
 - Never commit to the `playground-build` branch, or create, push to or move `refs/playground/*` refs, `playground-v*` tags or the `playground-latest` tag, by hand. The workflows own them.
 
-## Plugin directory images
+## Plugin directory assets
 
-`.wordpress-org/` holds the images for a WordPress.org plugin directory listing: the icon, the banner and screenshots, named the way the directory expects. They are not part of the plugin zip. A release takes them to WordPress.org, and so does any change to them on trunk (see [WordPress.org](#wordpressorg)).
+`.wordpress-org/` holds the images for a WordPress.org plugin directory listing: the icon, the banner and screenshots, named the way the directory expects. It also holds `blueprints/blueprint.json`, the blueprint for the listing's Live Preview button. None of it is part of the plugin zip. A release takes them to WordPress.org, and so does any change to them on trunk (see [WordPress.org](#wordpressorg)).
 
 The icon is drawn in `.wordpress-org/icon.svg` and the banner in `scripts/wordpress-org-assets/banner.html`. Both use the Mainstay theme's colours, and the banner borrows its fonts and photos, so the listing looks like the sites the editor makes. After changing either, run `npm run wporg-assets` to render the PNG sizes the directory asks for.
 
 The screenshot at the top of the [README](../README.md) is `.wordpress-org/screenshot-1.jpg`. It shows the Fernhouse demo site in a 1440 by 900 window, so retake it from a fresh `wp-env` site when the editor changes.
+
+The Live Preview blueprint builds the same Fernhouse site as `demos/blueprint.json`, but installs Easel from WordPress.org and takes the theme, seed and canvas fix from the `playground-latest` tag, so the preview always matches the version the directory serves. `scripts/playground-build.sh` doesn't touch it, so mirror any change to the demo blueprint here by hand. The listing only shows the button once Live Preview is switched on in the plugin's Advanced view on WordPress.org.
